@@ -1,5 +1,5 @@
 ---
-name: vibe-knowledge-film
+name: Vibe知识短片
 description: >
   抖音「Vibe知识大赏」式的无旁白知识短片：2–5 分钟、16:9、没有人声，观众读底部一行字幕，同时看屏上把这句话演出来。
   核心是讲解设计：给每个概念找一个外行认得的形象，画得像它本身（不用点、线、圈代替），句子里说到什么屏上就是什么、动词真的发生；
@@ -174,6 +174,21 @@ python engine/render.py <工程目录> --jobs 4           # 全片，4 路并行
 - **B**：用户给一首配乐，`python engine/audio.py <工程> --bgm 曲子.mp3 -8`。先量配乐的速度，把每段的开头对到小节线上，
   最大的那次揭晓对到配乐重新进入的那一拍。用户没给配乐就说明白：成片目前只有事件音，等配乐。
 
+### 8.5 配音（可选，给短片加中文真人旁白）
+
+默认成片是无旁白的字幕片。想加人声讲解：先按上面做出 `renders/raw.mp4`，再
+
+```bash
+python engine/narrate.py <工程>                            # 默认女声 zh-CN-XiaoxiaoNeural
+python engine/narrate.py <工程> --voice zh-CN-YunxiNeural    # 男声叙事
+python engine/narrate.py <工程> --voice zh-CN-XiaoyiNeural    # 女声知性
+```
+
+它会从 `film.js` 的 `SUBS` 抽字幕时间轴，用 edge-tts 给每条中文文案生成配音，按 `a`（起始秒）对齐后，
+和 `audio/score.wav`（若已跑过 `audio.py` 做音效）一起混成 `renders/final.mp4`。
+依赖：先 `pip install edge-tts`；并确保 `ffmpeg`、`node` 在 PATH。可用音色：`edge-tts --list-voices | findstr zh-CN`。
+配音从每条字幕的 `a` 时刻开始；若某条 TTS 比相邻字幕间隔长，会自然叠一点，属正常。
+
 ### 9. 终检
 
 整片渲出来以后做三遍：
@@ -208,4 +223,5 @@ python engine/render.py <工程目录> --jobs 4           # 全片，4 路并行
 | `references/engine.md` | 引擎 API、命令、写法、坑 |
 | `engine/` | `vk.js` `vk-kit.js` `render.py` `audio.py` `get_fonts.py` |
 | `scripts/new_film.py` | 建工程：`index.html` + 一份没有画面的 `film.js` 骨架 |
+| `engine/narrate.py` | 加配音（见 8.5）：抽 SUBS 时间轴 → edge-tts 逐条生成中文旁白 → 与音效混成 final.mp4 |
 | `examples/` | 看别人怎么做过一次，不是零件库。`fold_C`（夜曲，《折叠》开头 33 秒）和 `pigeon_B`（寓言，《鸽子的迷信》开头 33 秒）：自己题目的样片，各带分镜表；`fold_old_vs_new.jpg`：同一段内容的两版对照；两段对照参考片做的复刻；一张货架图；`look_*.jpg` 是各自的拼图 |
