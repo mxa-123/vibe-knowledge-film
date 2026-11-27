@@ -41,7 +41,15 @@ def serve(proj, port=0):
 
 def open_page(p, url):
     # 关掉 LCD 次像素抗锯齿（跳着 seek 字边不抖）；每帧等合成器跑完再截；固定 sRGB
-    b = p.chromium.launch(channel="chrome", args=["--disable-lcd-text", "--run-all-compositor-stages-before-draw", "--force-color-profile=srgb"])
+    # 本地适配：若设了 VK_CHROME，用指定路径的浏览器（如本机 Microsoft Edge），
+    # 否则按上游默认用 channel="chrome"（需本机已装 Google Chrome）。
+    import os as _os
+    _chrome = _os.environ.get("VK_CHROME")
+    _args = ["--no-sandbox", "--disable-lcd-text", "--run-all-compositor-stages-before-draw", "--force-color-profile=srgb"]
+    if _chrome:
+        b = p.chromium.launch(executable_path=_chrome, args=_args)
+    else:
+        b = p.chromium.launch(channel="chrome", args=_args)
     pg = b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
     pg.on("console", lambda m: m.type in ("error", "warning") and print("[page]", m.text))
     pg.on("pageerror", lambda e: print("[pageerror]", e))
